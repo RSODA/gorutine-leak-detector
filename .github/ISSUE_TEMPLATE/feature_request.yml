@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an improvement for the inspection
+labels: ["enhancement"]
+body:
+
+  - type: textarea
+    id: cause
+    attributes:
+      label: Use case
+      description: Describe the Go pattern or workflow this plugin should support better.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the inspection behavior you expect.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+      description: What did you try so far to accomplish the goal?
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add links, screenshots, or Go snippets that help explain the request.

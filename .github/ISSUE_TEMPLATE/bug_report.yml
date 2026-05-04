@@ -1,0 +1,70 @@
+name: Bug report
+description: Report a problem with the goroutine leak inspection
+labels: ["bug"]
+body:
+
+  - type: textarea
+    id: issue
+    attributes:
+      label: What happened?
+      description: Describe the false positive, false negative, crash, or build problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Go sample
+      description: Add the smallest Go snippet that reproduces the problem.
+      render: go
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output or stack trace
+      description: |
+        Please copy and paste any relevant log output.
+        Add the full stack trace if available.
+        If possible, run the failing task with `--stacktrace` flag.
+        
+        *This will be automatically formatted into code, so there is no need for backticks.*
+      render: shell
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Steps to reproduce the behavior.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: 0.1.1
+    validations:
+      required: true
+
+  - type: input
+    id: ide
+    attributes:
+      label: IDE version
+      placeholder: GoLand 2024.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - macOS
+        - Linux
+        - Windows
+
+  - type: input
+    id: url
+    attributes:
+      label: Link to build or failing GitHub Action job
+      placeholder: https://github.com/username/project/actions/runs/1234567890
