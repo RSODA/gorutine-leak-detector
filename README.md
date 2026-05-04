@@ -1,94 +1,92 @@
 # Goroutine Leak Detector
 
-<!-- Plugin description -->
-**Goroutine Leak Detector** is a GoLand inspection that highlights `go` statements that may start goroutines without an obvious cancellation or shutdown path.
+Плагин для GoLand, который статически анализирует Go-код и предупреждает о горутинах, которые могут привести к утечке памяти.
 
-The inspection warns when a goroutine is started without an enclosing `context.Context` parameter, a preceding `WaitGroup.Add(...)`, or a nearby `done` / `stop` / `quit` channel declaration.
-<!-- Plugin description end -->
+## Что находит
 
-## What It Checks
+Плагин помечает вызов `go func()`, если в области видимости нет ни одного из следующих механизмов остановки:
 
-The plugin registers a local Go inspection named `Possible goroutine leak`.
+- `context.Context` в параметрах родительской функции
+- `sync.WaitGroup` с вызовом `.Add()` перед горутиной
+- канал завершения (`done`, `stop`, `quit`, `doneCh`, `stopCh`)
 
-It reports a warning for code like this:
+### Найдёт (предупреждение):
 
 ```go
-func run() {
-	go worker()
+// Горутина без какого-либо stop-сигнала
+func processRequests() {
+    go func() {
+        for {
+            doWork()
+        }
+    }()
 }
 ```
 
-The warning is suppressed when the surrounding code shows one of the supported lifecycle signals:
+```go
+// Горутина внутри функции без контекста
+func startWorker() {
+    go func() {
+        heavyTask()
+    }()
+}
+```
+
+### Не найдёт (всё ок):
 
 ```go
+// Есть context.Context — горутину можно остановить
 func run(ctx context.Context) {
-	go worker(ctx)
-}
-
-func run(wg *sync.WaitGroup) {
-	wg.Add(1)
-	go worker(wg)
-}
-
-func run() {
-	done := make(chan struct{})
-	go worker(done)
+    go func() {
+        select {
+        case <-ctx.Done():
+            return
+        }
+    }()
 }
 ```
 
-## Requirements
+```go
+// Есть WaitGroup
+func process() {
+    var wg sync.WaitGroup
+    wg.Add(1)
+    go func() {
+        defer wg.Done()
+        doWork()
+    }()
+    wg.Wait()
+}
+```
 
-- GoLand 2024.3 or a compatible JetBrains IDE with the Go plugin installed
-- JDK 21 for local development
+```go
+// Есть done-канал
+func listen() {
+    doneCh := make(chan struct{})
+    go func() {
+        <-doneCh
+    }()
+}
+```
 
-## Development
+## Установка
 
-Build the plugin:
+1. Скачай последний релиз `.zip` из [Releases](../../releases)
+2. В GoLand: **Settings → Plugins → ⚙️ → Install Plugin from Disk**
+3. Выбери скачанный `.zip` и перезапусти GoLand
 
-```shell
+## Сборка из исходников
+
+Требования: JDK 17+, GoLand 2024.3+
+
+```bash
+git clone https://github.com/RSODA/gorutine-leak-detector.git
+cd gorutine-leak-detector
 ./gradlew buildPlugin
 ```
 
-Run GoLand with the plugin loaded:
+Плагин появится в `build/distributions/`.
 
-```shell
-./gradlew runIde
-```
+## Стек
 
-Run checks:
-
-```shell
-./gradlew check
-```
-
-Verify the plugin package:
-
-```shell
-./gradlew verifyPlugin
-```
-
-## Project Structure
-
-```text
-src/main/kotlin/com/github/rsoda/leakdetector/
-├── GoRoutineLeakInspection.kt
-└── LeakVisitor.kt
-```
-
-`GoRoutineLeakInspection` registers the IntelliJ inspection entry point.
-`LeakVisitor` walks Go PSI and applies the leak heuristics.
-
-## Publishing
-
-The Gradle build reads the plugin description from the marked section in this README and uses `CHANGELOG.md` entries when release notes are available.
-
-Marketplace publishing expects these environment variables:
-
-- `PRIVATE_KEY`
-- `PRIVATE_KEY_PASSWORD`
-- `CERTIFICATE_CHAIN`
-- `PUBLISH_TOKEN`
-
-## License
-
-This project is distributed under the Apache License 2.0.
+Kotlin · IntelliJ Platform SDK · Go PSI API
